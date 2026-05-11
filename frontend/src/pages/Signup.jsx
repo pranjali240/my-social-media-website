@@ -3,9 +3,46 @@
 import { Link } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+import API from "../api/axios";
 
 const Signup = () => {
+  const navigate = useNavigate();
+
+  const [formData, setFormData] = useState({
+    name: "",
+    username: "",
+    email: "",
+    password: "",
+  });
   const [showPassword, setShowPassword] = useState(false);
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+  };
+
+  const handleSignup = async (e) => {
+    e.preventDefault();
+
+    try {
+      const { data } = await API.post("/auth/register", formData);
+
+      // Save Token
+      localStorage.setItem("token", data.token);
+
+      alert("Signup Successful 🚀");
+
+      navigate("/");
+    } catch (error) {
+      console.log(error);
+
+      alert(error.response?.data?.message || "Something went wrong");
+    }
+  };
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#0f0f0f] px-4">
@@ -19,7 +56,7 @@ const Signup = () => {
         </div>
 
         {/* Form */}
-        <form className="space-y-5">
+        <form onSubmit={handleSignup} className="space-y-5">
           {/* Full Name */}
           <div>
             <label className="mb-2 block text-sm font-medium text-gray-300">
@@ -28,6 +65,9 @@ const Signup = () => {
 
             <input
               type="text"
+              name="name"
+              value={formData.name}
+              onChange={handleChange}
               placeholder="Enter your name"
               className="w-full rounded-2xl border border-white/10 bg-[#111111] px-4 py-3 text-white outline-none placeholder:text-gray-500 focus:border-blue-500"
             />
@@ -41,6 +81,9 @@ const Signup = () => {
 
             <input
               type="text"
+              name="username"
+              value={formData.username}
+              onChange={handleChange}
               placeholder="@username"
               className="w-full rounded-2xl border border-white/10 bg-[#111111] px-4 py-3 text-white outline-none placeholder:text-gray-500 focus:border-blue-500"
             />
@@ -54,6 +97,9 @@ const Signup = () => {
 
             <input
               type="email"
+              name="email"
+              value={formData.email}
+              onChange={handleChange}
               placeholder="Enter your email"
               className="w-full rounded-2xl border border-white/10 bg-[#111111] px-4 py-3 text-white outline-none placeholder:text-gray-500 focus:border-blue-500"
             />
@@ -68,6 +114,9 @@ const Signup = () => {
             <div className="flex items-center rounded-2xl border border-white/10 bg-[#111111] px-4">
               <input
                 type={showPassword ? "text" : "password"}
+                name="password"
+                value={formData.password}
+                onChange={handleChange}
                 placeholder="Create password"
                 className="w-full bg-transparent py-3 text-white outline-none placeholder:text-gray-500"
               />

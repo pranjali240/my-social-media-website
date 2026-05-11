@@ -2,10 +2,12 @@
 
 import { X, ImageIcon, Smile, MapPin } from "lucide-react";
 import { useState } from "react";
+import API from "../../api/axios";
 
-const CreatePostModal = ({ open, setOpen }) => {
+const CreatePostModal = ({ open, setOpen, fetchPosts }) => {
   const [caption, setCaption] = useState("");
   const [preview, setPreview] = useState(null);
+  const [loading, setLoading] = useState(false);
 
   // Image Preview
   const handleImage = (e) => {
@@ -13,6 +15,40 @@ const CreatePostModal = ({ open, setOpen }) => {
 
     if (file) {
       setPreview(URL.createObjectURL(file));
+    }
+  };
+
+  const handleCreatePost = async () => {
+    if (!caption.trim()) return;
+    try {
+      setLoading(true);
+
+      const token = localStorage.getItem("token");
+
+      await API.post(
+        "/posts/create",
+        {
+          caption,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+
+      // Refresh Feed
+      fetchPosts();
+
+      // Reset
+      setCaption("");
+
+      // Close Modal
+      setOpen(false);
+    } catch (error) {
+      console.log(error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -101,8 +137,12 @@ const CreatePostModal = ({ open, setOpen }) => {
           </div>
 
           {/* Submit */}
-          <button className="w-full rounded-2xl bg-blue-500 py-3 font-semibold text-white transition hover:bg-blue-600">
-            Share Post
+          <button
+            onClick={handleCreatePost}
+            disabled={loading}
+            className="rounded-2xl bg-blue-500 px-6 py-3 font-semibold text-white transition hover:bg-blue-600 disabled:opacity-50"
+          >
+            {loading ? "Posting..." : "Post"}
           </button>
         </div>
       </div>

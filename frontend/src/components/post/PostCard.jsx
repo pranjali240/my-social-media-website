@@ -9,8 +9,66 @@ import {
   MoreHorizontal,
 } from "lucide-react";
 
+import API from "../../api/axios";
+
 const PostCard = ({ post }) => {
+  const [likesCount, setLikesCount] = useState(post.likes.length);
+
   const [liked, setLiked] = useState(false);
+
+  const [commentText, setCommentText] = useState("");
+
+  const [comments, setComments] = useState(post.comments || []);
+
+  const handleLike = async () => {
+    try {
+      const token = localStorage.getItem("token");
+
+      const { data } = await API.put(
+        `/posts/${post._id}/like`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+
+      setLikesCount(data.likes);
+
+      setLiked(!liked);
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  const handleComment = async () => {
+    if (!commentText.trim()) return;
+
+    try {
+      const token = localStorage.getItem("token");
+
+      const { data } = await API.post(
+        `/comments/${post._id}`,
+        {
+          text: commentText,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+
+      // Add new comment instantly
+      setComments([...comments, data.comment]);
+
+      // Clear input
+      setCommentText("");
+    } catch (error) {
+      console.log(error);
+    }
+  };
 
   return (
     <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#171717]">
@@ -18,16 +76,16 @@ const PostCard = ({ post }) => {
       <div className="flex items-center justify-between p-4">
         <div className="flex items-center gap-3">
           <img
-            src={post.profile}
-            alt={post.name}
+            src={post.user.profile}
+            alt={post.user.name}
             className="h-11 w-11 rounded-full object-cover"
           />
 
           <div>
-            <h2 className="font-semibold text-white">{post.name}</h2>
+            <h2 className="font-semibold text-white">{post.user.name}</h2>
 
             <p className="text-sm text-gray-400">
-              {post.username} • {post.time}
+              {post.user.username} • {post.time}
             </p>
           </div>
         </div>
@@ -52,13 +110,16 @@ const PostCard = ({ post }) => {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-5">
             <button
-              onClick={() => setLiked(!liked)}
-              className="transition hover:scale-110"
+              onClick={handleLike}
+              className="flex items-center gap-2 text-gray-400 transition hover:text-red-500"
             >
               <Heart
-                size={24}
-                className={liked ? "fill-red-500 text-red-500" : "text-white"}
+                size={22}
+                fill={liked ? "red" : "transparent"}
+                className={liked ? "text-red-500" : ""}
               />
+
+              <span>{likesCount}</span>
             </button>
 
             <button className="transition hover:scale-110">
@@ -87,22 +148,37 @@ const PostCard = ({ post }) => {
           {post.caption}
         </p>
 
-        {/* Comments */}
-        <button className="text-sm text-gray-500 hover:text-gray-300">
-          View all {post.comments} comments
-        </button>
+        <div className="mt-4 space-y-4">
+          {/* Existing Comments */}
+          <div className="space-y-3">
+            {comments.map((comment) => (
+              <div key={comment._id} className="rounded-2xl bg-[#111111] p-3">
+                <p className="text-sm font-semibold text-white">
+                  {comment.user?.name}
+                </p>
 
-        {/* Comment Input */}
-        <div className="flex items-center gap-3 border-t border-white/10 pt-4">
-          <input
-            type="text"
-            placeholder="Add a comment..."
-            className="flex-1 bg-transparent text-sm text-white outline-none placeholder:text-gray-500"
-          />
+                <p className="mt-1 text-sm text-gray-300">{comment.text}</p>
+              </div>
+            ))}
+          </div>
 
-          <button className="text-sm font-semibold text-blue-500 hover:text-blue-400">
-            Post
-          </button>
+          {/* Add Comment */}
+          <div className="flex items-center gap-3">
+            <input
+              type="text"
+              value={commentText}
+              onChange={(e) => setCommentText(e.target.value)}
+              placeholder="Write a comment..."
+              className="flex-1 rounded-2xl border border-white/10 bg-[#111111] px-4 py-3 text-white outline-none placeholder:text-gray-500 focus:border-blue-500"
+            />
+
+            <button
+              onClick={handleComment}
+              className="rounded-2xl bg-blue-500 px-5 py-3 font-medium text-white transition hover:bg-blue-600"
+            >
+              Post
+            </button>
+          </div>
         </div>
       </div>
     </div>

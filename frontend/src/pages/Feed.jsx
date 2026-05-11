@@ -2,43 +2,48 @@ import Navbar from "../components/layout/Navbar";
 import Sidebar from "../components/layout/Sidebar";
 import PostCard from "../components/post/PostCard";
 import MobileBottomNav from "../components/layout/MobileBottomNav";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import CreatePostModal from "../components/post/CreatePostModal";
 import StoriesSection from "../components/layout/StoriesSection";
 import RightSidebar from "../components/layout/RightSidebar";
 
-const posts = [
-  {
-    id: 1,
-    name: "Aman Verma",
-    username: "@aman",
-    profile:
-      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=400",
-    image:
-      "https://images.unsplash.com/photo-1494526585095-c41746248156?q=80&w=1200",
-    caption: "Late night coding with coffee ☕",
-    likes: 234,
-    comments: 18,
-    time: "2h ago",
-  },
-
-  {
-    id: 2,
-    name: "Priya Sharma",
-    username: "@priya",
-    profile:
-      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=400",
-    image:
-      "https://images.unsplash.com/photo-1517841905240-472988babdf9?q=80&w=1200",
-    caption: "Building my first MERN social app 🚀",
-    likes: 521,
-    comments: 44,
-    time: "5h ago",
-  },
-];
+import API from "../api/axios";
 
 const Feed = () => {
   const [openModal, setOpenModal] = useState(false);
+  const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchPosts = async () => {
+    try {
+      const token = localStorage.getItem("token");
+
+      const { data } = await API.get("/posts", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      setPosts(data.posts);
+    } catch (error) {
+      console.log(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchPosts();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#0f0f0f] text-white">
+        Loading posts...
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#0f0f0f]">
       {/* Mobile Navbar */}
@@ -70,7 +75,7 @@ const Feed = () => {
             </button>
 
             {posts.map((post) => (
-              <PostCard key={post.id} post={post} />
+              <PostCard key={post._id} post={post} />
             ))}
           </div>
         </div>
@@ -79,7 +84,11 @@ const Feed = () => {
         <RightSidebar />
       </div>
       <MobileBottomNav />
-      <CreatePostModal open={openModal} setOpen={setOpenModal} />
+      <CreatePostModal
+        open={openModal}
+        setOpen={setOpenModal}
+        fetchPosts={fetchPosts}
+      />
     </div>
   );
 };
